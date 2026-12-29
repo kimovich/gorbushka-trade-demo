@@ -179,7 +179,14 @@ footer{padding:5px 0 calc(130px + env(safe-area-inset-bottom));justify-content:s
 .buy-success svg{width:25px;height:25px}
 .buy-small{color:var(--wine-text);font-size:14px}
 .buy-alt{margin-top:14px;min-height:44px;background:#303236;border-radius:11px;font-weight:550}
-#buyer section{animation:in .24s ease-out}
+.buy-list{overflow-anchor:none}
+.buy-list .pending{pointer-events:none}
+.buy-list .pending::before{content:"";grid-column:2/4;height:6px;width:58%;border-radius:4px;background:#ffffff0b}
+.buy-list .pending::after{content:"";justify-self:end;width:72%;height:6px;border-radius:4px;background:#ffffff0b}
+.telegram.tg-full{background:var(--bg)}
+.telegram.tg-full body{top:0;padding-top:var(--top-gap);scroll-padding-top:var(--top-gap)}
+.telegram.tg-full header{background:transparent;border:0}
+.telegram.tg-full::after{content:"";position:fixed;inset:0 0 auto;height:var(--top-gap);pointer-events:none;z-index:3;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);mask-image:linear-gradient(black 74%,transparent)}
 #buyer button:disabled{cursor:default}
 @media(max-width:1040px){
  .buy-panel,.buy-bottom{padding:21px 18px}.buy-layout{gap:14px}
@@ -381,7 +388,7 @@ function initTelegram() {
  if(tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes?.()
  supportsFull=tg.isVersionAtLeast('8.0') && typeof tg.requestFullscreen==='function'
  if(tg.isVersionAtLeast('6.9')){
-  tg.setHeaderColor('#141517')
+  tg.setHeaderColor('#101113')
   tg.setBackgroundColor('#101113')
  }
  if(supportsFull){
@@ -481,8 +488,9 @@ initTelegram()
     const tied=list.length>1&&list[0].n===list[1].n
     const hint=phase==='live'?'Нажмите на продавца, чтобы посмотреть статистику.':chosen.name+' · '+chosen.deals+' сделок. Выберите строку, чтобы сменить продавца.'
     return '<section class="buy-book"><div class="bookhead"><h2>Предложения <span class="meta">'+list.length+'</span></h2></div>'+
-      '<div class="row heading"><span>№</span><span>Продавец</span><span>Рейтинг</span><span>Цена, ₽</span></div>'+rows+
-      '<p class="buy-note">'+(tied?'Цены равны. '+list[0].name+' выше по рейтингу. ':'')+hint+'</p>'+
+      '<div class="row heading"><span>№</span><span>Продавец</span><span>Рейтинг</span><span>Цена, ₽</span></div><div class="buy-list">'+rows+
+      '<div aria-hidden="true" class="row pending"></div>'.repeat(phase==='live'?offers.length-list.length:0)+'</div>'+
+      '<p class="buy-note">'+(tied&&phase==='choose'?'Цены равны. '+list[0].name+' выше по рейтингу. ':'')+hint+'</p>'+
       '<div class="buy-bottom"><div class="split"><div><span class="meta">'+(chosen?chosen.name:'Лучшая цена')+'</span><strong>'+rub((chosen||list[0]).n)+'</strong></div>'+
       (phase==='live'?button('finish','Завершить сбор'):button('reserve','В резерв'))+'</div></div></section>'
   }
@@ -524,11 +532,24 @@ initTelegram()
         if(active()){
           const book=$('.buy-book')
           if(book){
-            const old=new Map([...book.querySelectorAll('[data-offer]')].map(b=>[b.dataset.offer,b.offsetTop]))
-            book.outerHTML=table()
-            if(motion)for(const b of view.querySelectorAll('[data-offer]')){
-              const y=old.get(b.dataset.offer)
-              b.animate(y===undefined?[{opacity:0},{opacity:1}]:[{transform:'translateY('+(y-b.offsetTop)+'px)'},{transform:'none'}],280)
+            const tmp=document.createElement('template')
+            tmp.innerHTML=table()
+            const next=tmp.content
+            const list=book.querySelector('.buy-list')
+            const existing=new Map([...list.querySelectorAll('[data-offer]')].map(row=>[row.dataset.offer,row]))
+            list.querySelectorAll('.pending').forEach(row=>row.remove())
+            for(const [index,row] of next.querySelectorAll('.buy-list > *').entries()){
+              const current=existing.get(row.dataset.offer)
+              if(current){
+                current.firstElementChild.textContent=row.firstElementChild.textContent
+                current.className=row.className
+              }else{
+                list.insertBefore(row,list.children[index]||null)
+                if(motion && row.dataset.offer)row.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
+              }
+            }
+            for(const selector of ['.bookhead .meta','.buy-note','.buy-bottom strong']){
+              book.querySelector(selector).textContent=next.querySelector(selector).textContent
             }
           }
         }

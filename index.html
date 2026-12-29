@@ -1,4 +1,13 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Gorbushka Trade by Falcon 13 — Торги</title><style>/* Keep OFL.txt with this file. */
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141517">
+<script>
+if (new URLSearchParams(location.hash.slice(1)).has('tgWebAppVersion')) {
+  const sdk = document.createElement('script')
+  sdk.src = 'https://telegram.org/js/telegram-web-app.js?65'
+  sdk.onload = () => window.dispatchEvent(new Event('falcon-sdk-ready'))
+  document.head.append(sdk)
+}
+</script>
+<title>Gorbushka Trade by Falcon 13 — Торги</title><style>/* Keep OFL.txt with this file. */
 :root { --taste-gap-figtree: normal; }
 .ts-title {
   font-family: "Figtree", system-ui, sans-serif;
@@ -101,6 +110,26 @@ footer{padding:5px 0 calc(130px + env(safe-area-inset-bottom));justify-content:s
 @media(max-width:820px){#detail button{min-height:44px}.bar .brand{min-height:44px}#rows button{scroll-margin-bottom:130px}}
 
 @media(max-width:365px){.brand{font-size:17px;gap:5px}.brand svg{width:26px}.right{gap:4px}.demo{padding:3px 4px}.profile,.right .icon{width:32px;height:32px}}
+
+/* Insets for iPhone hardware and Telegram controls are additive. */
+.telegram{
+ --top-gap:calc(max(env(safe-area-inset-top,0px),var(--device-top)) + var(--controls-top));
+ --bottom-gap:calc(max(env(safe-area-inset-bottom,0px),var(--device-bottom)) + var(--controls-bottom));
+ --left-gap:calc(max(env(safe-area-inset-left,0px),var(--device-left)) + var(--controls-left));
+ --right-gap:calc(max(env(safe-area-inset-right,0px),var(--device-right)) + var(--controls-right));
+ background:#141517;
+}
+.telegram.tg-full{--top-gap:calc(max(env(safe-area-inset-top,0px),var(--device-top)) + max(48px,var(--controls-top)))}
+.telegram body{position:fixed;inset:var(--top-gap) 0 0;overflow:auto;overscroll-behavior-y:contain;padding-inline:var(--left-gap) var(--right-gap)}
+.telegram body:has(dialog[open]){overflow:hidden}
+.telegram dialog{overflow-y:auto;max-height:calc(100dvh - var(--top-gap) - var(--bottom-gap) - 12px)}
+.telegram #notice{bottom:calc(125px + var(--bottom-gap))}
+@media(max-width:820px){
+ .telegram .offer{padding-bottom:calc(13px + var(--bottom-gap));padding-left:max(4%,var(--left-gap));padding-right:max(4%,var(--right-gap))}
+ .telegram footer{padding-bottom:calc(130px + var(--bottom-gap))}
+ .telegram dialog{padding-bottom:calc(25px + var(--bottom-gap));max-height:calc(100dvh - var(--top-gap) - 10px)}
+ .telegram #rows button{scroll-margin-bottom:calc(130px + var(--bottom-gap))}
+}
 </style></head>
 <body><header><div class="wrap bar">
 <button class="brand" data-do="menu" aria-label="Меню Gorbushka Trade by Falcon 13"><svg viewBox="0 0 44 36" width="39" fill="currentColor"><path d="M0 2H44L35 11H17L25 14H32L24 22H14L21 25L12 35L10 19L4 13H14Z"/></svg><span class="wordmark">Gorbushka Trade<small>by Falcon 13</small></span></button>
@@ -218,7 +247,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
  const k=b.dataset.do
  switch(k){
- case "menu":openBox("Gorbushka Trade by Falcon 13",["live","mine","saved","events"].map((key,i)=>"<button class=\"split\" style=\"width:100%\" data-do=\""+key+"\">"+["Торги","Мои ставки","Избранное","История торгов"][i]+icon("ChevronRight")+"</button>").join(""));break
+ case "menu":openBox("Gorbushka Trade by Falcon 13",["live","mine","saved","events"].map((key,i)=>"<button class=\"split\" style=\"width:100%\" data-do=\""+key+"\">"+["Торги","Мои ставки","Избранное","История торгов"][i]+icon("ChevronRight")+"</button>").join("")+screenControl());break
+ case "fullscreen":dlg.close();toggleScreen();break
  case 'close':dlg.close();break
  case 'seller':seller(sellers.find(a=>a.id===+b.dataset.id));break
  case 'profile':seller(me);break
@@ -239,4 +269,57 @@ document.addEventListener('click',e=>{
 })
 dlg.addEventListener('click',e=>{if(e.target===dlg&&e.clientY<dlg.getBoundingClientRect().top)dlg.close()})
 reset();setInterval(tick,500)
+
+// Telegram owns the native viewport. Regular browser demos stay independent.
+let miniApp, supportsFull = false
+function screenControl() {
+ if (!supportsFull) return ''
+ const text = miniApp.isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'
+ return '<button class="split" style="width:100%" data-do="fullscreen">'+text+icon('ChevronRight')+'</button>'
+}
+function toggleScreen() {
+ if (!supportsFull) return
+ try {
+  if (miniApp.isFullscreen) miniApp.exitFullscreen()
+  else miniApp.requestFullscreen()
+ } catch {miniApp.expand()}
+}
+function initTelegram() {
+ const tg = window.Telegram?.WebApp
+ if (!tg || miniApp || tg.platform==='unknown') return
+ miniApp=tg
+ const root=document.documentElement
+ function fit(){
+  root.classList.toggle('tg-full',!!tg.isFullscreen)
+  for(const edge of ['top','right','bottom','left']){
+   const device=tg.safeAreaInset?.[edge]||0
+   const controls=tg.contentSafeAreaInset?.[edge]||0
+   root.style.setProperty('--device-'+edge,device+'px')
+   root.style.setProperty('--controls-'+edge,controls+'px')
+  }
+ }
+ root.classList.add('telegram')
+ supportsFull=tg.isVersionAtLeast('8.0') && typeof tg.requestFullscreen==='function'
+ if(tg.isVersionAtLeast('6.9')){
+  tg.setHeaderColor('#141517')
+  tg.setBackgroundColor('#101113')
+ }
+ if(supportsFull){
+  tg.setBottomBarColor?.('#202125')
+  for(const event of ['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'])tg.onEvent(event,fit)
+  tg.onEvent('fullscreenFailed',()=>{
+   fit()
+   if(!tg.isFullscreen){
+    tg.expand()
+    toast('Telegram открыл приложение в развёрнутом режиме')
+   }
+  })
+ }
+ fit()
+ tg.ready()
+ tg.expand()
+ if(supportsFull && !tg.isFullscreen) toggleScreen()
+}
+window.addEventListener('falcon-sdk-ready',initTelegram,{once:true})
+initTelegram()
 </script></body></html>

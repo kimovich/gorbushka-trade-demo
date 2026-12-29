@@ -120,7 +120,7 @@ footer{padding:5px 0 calc(130px + env(safe-area-inset-bottom));justify-content:s
  background:#141517;
 }
 .telegram.tg-full{--top-gap:calc(max(env(safe-area-inset-top,0px),var(--device-top)) + max(48px,var(--controls-top)))}
-.telegram body{position:fixed;inset:var(--top-gap) 0 0;overflow:auto;overscroll-behavior-y:contain;padding-inline:var(--left-gap) var(--right-gap)}
+.telegram body{position:fixed;inset:var(--top-gap) 0 0;overflow:auto;overscroll-behavior-y:none;padding-inline:var(--left-gap) var(--right-gap)}
 .telegram body:has(dialog[open]){overflow:hidden}
 .telegram dialog{overflow-y:auto;max-height:calc(100dvh - var(--top-gap) - var(--bottom-gap) - 12px)}
 .telegram #notice{bottom:calc(125px + var(--bottom-gap))}
@@ -130,6 +130,9 @@ footer{padding:5px 0 calc(130px + env(safe-area-inset-bottom));justify-content:s
  .telegram dialog{padding-bottom:calc(25px + var(--bottom-gap));max-height:calc(100dvh - var(--top-gap) - 10px)}
  .telegram #rows button{scroll-margin-bottom:calc(130px + var(--bottom-gap))}
 }
+
+.telegram, .telegram dialog{overscroll-behavior-y:none}
+.telegram{overflow:hidden}
 </style></head>
 <body><header><div class="wrap bar">
 <button class="brand" data-do="menu" aria-label="Меню Gorbushka Trade by Falcon 13"><svg viewBox="0 0 44 36" width="39" fill="currentColor"><path d="M0 2H44L35 11H17L25 14H32L24 22H14L21 25L12 35L10 19L4 13H14Z"/></svg><span class="wordmark">Gorbushka Trade<small>by Falcon 13</small></span></button>
@@ -299,6 +302,7 @@ function initTelegram() {
   }
  }
  root.classList.add('telegram')
+ if(tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes?.()
  supportsFull=tg.isVersionAtLeast('8.0') && typeof tg.requestFullscreen==='function'
  if(tg.isVersionAtLeast('6.9')){
   tg.setHeaderColor('#141517')
